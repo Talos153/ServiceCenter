@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Услуга</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+  <div class="card">
+    <h1>{{if .IsNew}}Новая услуга{{else}}Редактировать услугу{{end}}</h1>
+    {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+    <form method="post" action="{{if .IsNew}}/services{{else}}/services/{{.Service.ID}}{{end}}">
+      <label>Название *</label>
+      <input name="name" value="{{.Service.Name}}" required>
+      <label>Описание</label>
+      <textarea name="description" rows="3">{{.Service.Description}}</textarea>
+      <label>Цена (₽) *</label>
+      <input type="number" name="price" step="0.01" min="0.01" value="{{printf "%.2f" .Service.Price}}" required>
+      <div class="row" style="margin-top:16px;">
+        <button type="submit" class="btn">Сохранить</button>
+        <a href="/services" class="btn secondary">Отмена</a>
+        <button type="button" class="btn secondary" onclick="history.back()">← Назад</button>
+      </div>
+    </form>
+  </div>
+</main>
+</body>
+</html>

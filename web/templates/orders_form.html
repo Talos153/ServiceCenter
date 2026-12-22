@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Заказ</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; color: #222; }
+  header { background: #2b6cb0; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+  header nav a { color: #fff; text-decoration: none; margin-right: 16px; opacity: .85; }
+  header nav a.active { opacity: 1; font-weight: 600; text-decoration: underline; }
+  header .user { font-size: 14px; } header .user a { color: #fff; margin-left: 12px; }
+  main { padding: 24px; max-width: 900px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .btn { display: inline-block; padding: 8px 14px; border: 0; border-radius: 6px; background: #2b6cb0; color: #fff; text-decoration: none; font-size: 14px; cursor: pointer; }
+  .btn.secondary { background: #718096; }
+  .btn.small { padding: 6px 10px; font-size: 13px; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
+  input, textarea, select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+  input[readonly] { background: #eef; color: #333; }
+  .err { background:#fee; border:1px solid #f88; color:#c00; padding:8px 12px; border-radius:6px; margin-bottom:12px; }
+  .group { border: 1px solid #eee; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .group h3 { margin: 0 0 8px; font-size: 15px; color: #2b6cb0; }
+  .hint { font-size: 12px; color: #777; }
+  .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:50; }
+  .modal-bg.show { display:flex; align-items:center; justify-content:center; }
+  .modal { background:#fff; border-radius:10px; padding:20px; width:420px; max-width:90%; box-shadow:0 6px 30px rgba(0,0,0,.2); }
+  .modal h3 { margin-top:0; }
+  .modal .row-btns { display:flex; gap:8px; margin-top:14px; }
+  .dyn-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .dyn-row input { flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <nav>
+    <a href="/">Главная</a>
+    {{if ne .User.Role "technician"}}<a href="/clients">Клиенты</a>{{end}}
+    <a href="/orders" class="active">Заказы</a>
+    <a href="/parts">Склад</a>
+    <a href="/services">Услуги</a>
+    {{if eq .User.Role "admin"}}<a href="/users">Пользователи</a>{{end}}
+  </nav>
+  <div class="user">{{.User.FullName}} ({{roleLabel .User.Role}}) <a href="/logout">Выйти</a></div>
+</header>
+<main>
+  <div class="card">
+    <h1>{{if .IsNew}}Новый заказ{{else}}Редактировать заказ #{{.Order.ID}}{{end}}</h1>
+    {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+    <form method="post" action="{{if .IsNew}}/orders{{else}}/orders/{{.Order.ID}}{{end}}" onsubmit="return validateOrder()">
+
+      <div class="group">
+        <h3>Клиент</h3>
+        <label>Существующий клиент (начните вводить) или кнопка «Новый клиент»</label>
+        <div class="row">
+          <input type="text" id="client_search" list="clients_datalist" placeholder="Например: Иванов" autocomplete="off" style="flex:1">
+          <button type="button" class="btn small" onclick="openNewClient()">+ Новый клиент</button>
+        </div>
+        <datalist id="clients_datalist">
+          {{range .Clients}}
+          <option value="{{.FullName}} — {{.Phone}}" data-client-id="{{.ID}}"></option>
+          {{end}}
+        </datalist>
+        <input type="hidden" name="client_id" id="client_id" value="0">
+        <p class="hint" id="client_selected_hint">Клиент не выбран. Введите для поиска или добавьте нового.</p>
+        <input type="hidden" name="new_client_name" id="new_client_name">
+        <input type="hidden" name="new_client_phone" id="new_client_phone">
+        <input type="hidden" name="new_client_address" id="new_client_address">
+      </div>
+
+      <div class="group">
+        <h3>Устройство</h3>
+        <label>Тип устройства * (выберите из списка или введите свой)</label>
+        <input name="device_kind" id="device_kind" list="device_kinds" placeholder="Ноутбук" required>
+        <datalist id="device_kinds">
+          {{range .DeviceKinds}}<option value="{{.}}"></option>{{end}}
+        </datalist>
+        <label>Бренд</label>
+        <input name="device_brand">
+        <label>Модель</label>
+        <input name="device_model">
+        <label>Серийный номер</label>
+        <input name="device_serial">
+      </div>
+
+      <div class="group">
+        <h3>Ремонт</h3>
+        <label>Причина поломки / описание *</label>
+        <textarea name="description" id="description" rows="3" required></textarea>
+
+        <label>Услуги * (выбор из списка или ввод вручную, можно несколько)</label>
+        <div id="services_container">
+          <div class="dyn-row service-row">
+            <input type="text" name="service_name" class="service-input" list="services_datalist" placeholder="Например: Замена экрана" autocomplete="off" required style="flex:1">
+            <button type="button" class="btn small secondary" onclick="addServiceRow()">+</button>
+          </div>
+        </div>
+        <datalist id="services_datalist">
+          {{range .Services}}
+          <option value="{{.Name}}" data-price="{{.Price}}">{{.Name}} ({{printf "%.2f" .Price}} ₽)</option>
+          {{end}}
+        </datalist>
+
+        <label>Детали (выбор со склада или ввод вручную, можно несколько)</label>
+        <div id="parts_container">
+          <div class="dyn-row part-row">
+            <input type="text" name="replace_part" class="part-input" list="parts_datalist" placeholder="Например: Экран 15.6 FHD" autocomplete="off" style="flex:1">
+            <button type="button" class="btn small secondary" onclick="addPartRow()">+</button>
+          </div>
+        </div>
+        <datalist id="parts_datalist">
+          {{range .Parts}}
+          <option value="{{.Name}}" data-price="{{.Price}}">{{.Name}} ({{.Category}}, {{printf "%.2f" .Price}} ₽)</option>
+          {{end}}
+        </datalist>
+      </div>
+
+      <div class="group">
+        <h3>Приём и статус</h3>
+        <label>Кто принял заказ</label>
+        <input value="{{.CurrentUserName}}" readonly>
+        <input type="hidden" name="accepted_by" value="{{.CurrentUserID}}">
+        <input type="hidden" name="status" value="new">
+        <label>Статус</label>
+        <input value="Принят" readonly>
+      </div>
+
+      <div class="group">
+        <h3>Стоимость</h3>
+        <label>Полная стоимость (₽)</label>
+        <input name="total_price" id="total_price" readonly value="{{printf "%.2f" .Order.TotalPrice}}">
+        <input type="hidden" name="price" id="price" value="{{printf "%.2f" .Order.Price}}">
+      </div>
+
+      <div class="row" style="margin-top:16px;">
+        <button type="submit" class="btn">{{if .IsNew}}Создать заказ{{else}}Сохранить изменения{{end}}</button>
+        <a href="/orders" class="btn secondary">Отмена</a>
+        <button type="button" class="btn secondary" onclick="history.back()">← Назад</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<div class="modal-bg" id="modal_new_client">
+  <div class="modal">
+    <h3>Новый клиент</h3>
+    <label>ФИО *</label>
+    <input id="m_full_name" placeholder="Иванов Иван Иванович">
+    <label>Телефон *</label>
+    <input id="m_phone" placeholder="+7 (999) 123-45-67">
+    <label>Адрес</label>
+    <input id="m_address">
+    <div class="row-btns">
+      <button type="button" class="btn" onclick="saveNewClient()">Сохранить</button>
+      <button type="button" class="btn secondary" onclick="closeNewClient()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const searchInput = document.getElementById('client_search');
+  const hiddenId = document.getElementById('client_id');
+  const hint = document.getElementById('client_selected_hint');
+  const clientsDatalist = document.getElementById('clients_datalist');
+
+  searchInput.addEventListener('input', () => {
+    const val = searchInput.value.trim();
+    let foundId = '0';
+    const options = clientsDatalist.querySelectorAll('option');
+    for (const opt of options) {
+      if (opt.value === val) {
+        foundId = opt.getAttribute('data-client-id') || '0';
+        break;
+      }
+    }
+    hiddenId.value = foundId;
+    if (foundId !== '0') {
+      hint.textContent = 'Выбран клиент: ' + val;
+    } else {
+      hint.textContent = 'Клиент не выбран. Введите для поиска или добавьте нового.';
+    }
+  });
+
+  function openNewClient() {
+    document.getElementById('modal_new_client').classList.add('show');
+    document.getElementById('m_full_name').focus();
+  }
+  function closeNewClient() {
+    document.getElementById('modal_new_client').classList.remove('show');
+    document.getElementById('m_full_name').value = '';
+    document.getElementById('m_phone').value = '';
+    document.getElementById('m_address').value = '';
+  }
+
+  const mPhone = document.getElementById('m_phone');
+  mPhone.addEventListener('input', () => {
+    let v = mPhone.value.replace(/\D/g, '');
+    if (v.startsWith('8')) v = '7' + v.slice(1);
+    if (!v.startsWith('7')) v = '7' + v;
+    v = v.slice(0, 11);
+    let res = '+7';
+    if (v.length > 1) res += ' (' + v.slice(1, 4);
+    if (v.length >= 5) res += ') ' + v.slice(4, 7);
+    if (v.length >= 8) res += '-' + v.slice(7, 9);
+    if (v.length >= 10) res += '-' + v.slice(9, 11);
+    mPhone.value = res;
+  });
+
+  function saveNewClient() {
+    const name = document.getElementById('m_full_name').value.trim();
+    const phone = mPhone.value.trim();
+    const addr = document.getElementById('m_address').value.trim();
+    if (!name) { alert('Укажите ФИО'); return; }
+    if (!/^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$/.test(phone)) { alert('Телефон в формате +7 (999) 123-45-67'); return; }
+    document.getElementById('new_client_name').value = name;
+    document.getElementById('new_client_phone').value = phone;
+    document.getElementById('new_client_address').value = addr;
+    hiddenId.value = '0';
+    searchInput.value = name + ' — ' + phone;
+    hint.textContent = 'Новый клиент будет создан при сохранении заказа.';
+    closeNewClient();
+  }
+
+  const servicesDatalist = document.getElementById('services_datalist');
+  const partsDatalist = document.getElementById('parts_datalist');
+  const totalField = document.getElementById('total_price');
+  const priceField = document.getElementById('price');
+
+  function recalc() {
+    let total = 0;
+
+    document.querySelectorAll('.service-input').forEach(inp => {
+      const val = inp.value.trim();
+      if (!val) return;
+      const options = servicesDatalist.querySelectorAll('option');
+      for (const opt of options) {
+        if (opt.value === val) {
+          total += parseFloat(opt.getAttribute('data-price') || '0');
+          break;
+        }
+      }
+    });
+
+    document.querySelectorAll('.part-input').forEach(inp => {
+      const val = inp.value.trim();
+      if (!val) return;
+      const options = partsDatalist.querySelectorAll('option');
+      for (const opt of options) {
+        if (opt.value === val) {
+          total += parseFloat(opt.getAttribute('data-price') || '0');
+          break;
+        }
+      }
+    });
+
+    totalField.value = total.toFixed(2);
+    priceField.value = total.toFixed(2);
+  }
+
+  function addServiceRow() {
+    const cont = document.getElementById('services_container');
+    const row = document.createElement('div');
+    row.className = 'dyn-row service-row';
+    row.innerHTML = '<input type="text" name="service_name" class="service-input" list="services_datalist" placeholder="Ещё услуга" autocomplete="off" style="flex:1">' +
+      '<button type="button" class="btn small secondary" onclick="this.parentNode.remove(); recalc();">−</button>';
+    cont.appendChild(row);
+    row.querySelector('input').addEventListener('input', recalc);
+  }
+
+  function addPartRow() {
+    const cont = document.getElementById('parts_container');
+    const row = document.createElement('div');
+    row.className = 'dyn-row part-row';
+    row.innerHTML = '<input type="text" name="replace_part" class="part-input" list="parts_datalist" placeholder="Ещё деталь" autocomplete="off" style="flex:1">' +
+      '<button type="button" class="btn small secondary" onclick="this.parentNode.remove(); recalc();">−</button>';
+    cont.appendChild(row);
+    row.querySelector('input').addEventListener('input', recalc);
+  }
+
+  document.querySelectorAll('.service-input, .part-input').forEach(inp => {
+    inp.addEventListener('input', recalc);
+  });
+  recalc();
+
+  function validateOrder() {
+    const cid = hiddenId.value;
+    const newName = document.getElementById('new_client_name').value.trim();
+    const newPhone = document.getElementById('new_client_phone').value.trim();
+    if (cid === '0' && (!newName || !newPhone)) {
+      alert('Выберите клиента или добавьте нового через кнопку «+ Новый клиент»');
+      return false;
+    }
+    if (cid === '0' && !/^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$/.test(newPhone)) {
+      alert('Телефон нового клиента в формате +7 (999) 123-45-67');
+      return false;
+    }
+    let hasService = false;
+    document.querySelectorAll('.service-input').forEach(inp => {
+      if (inp.value.trim()) hasService = true;
+    });
+    if (!hasService) {
+      alert('Укажите хотя бы одну услугу');
+      return false;
+    }
+    return true;
+  }
+</script>
+</body>
+</html>

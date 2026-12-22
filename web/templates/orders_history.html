@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>История заказов</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <h1>История заказов</h1>
+
+    <form method="get" action="/orders/history" class="filter-row">
+      <input class="search" type="text" name="search" list="history_clients_list"
+             placeholder="Поиск по ФИО клиента" value="{{.Search}}">
+      <datalist id="history_clients_list">
+        {{range .Orders}}<option value="{{.ClientName}}"></option>{{end}}
+      </datalist>
+      <button class="btn secondary">Найти</button>
+      {{if .Search}}<a href="/orders/history" class="btn secondary">Сбросить</a>{{end}}
+    </form>
+
+    <table>
+      <thead>
+        <tr >
+          <th><a href="/orders/history?sort=id&dir={{if and (eq .Sort "id") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">№</a></th>
+          <th><a href="/orders/history?sort=client&dir={{if and (eq .Sort "client") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">Клиент</a></th>
+          <th>Телефон</th>
+          <th>Устройство</th>
+          <th>Статус</th>
+          <th><a href="/orders/history?sort=assignee&dir={{if and (eq .Sort "assignee") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">Исполнитель</a></th>
+          <th><a href="/orders/history?sort=sum&dir={{if and (eq .Sort "sum") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">Сумма</a></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Orders}}
+        <tr class="{{if eq .Status "done"}}row-done{{else if eq .Status "canceled"}}row-canceled{{else if eq .Status "new"}}row-new{{end}}">
+          <td><a href="/orders/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.ClientName}}</td>
+          <td>{{.ClientPhone}}</td>
+          <td>{{.DeviceLabel}}</td>
+          <td>{{statusLabel .Status}}</td>
+          <td>{{.AssigneeName}}</td>
+          <td>{{printf "%.2f" .TotalPrice}}</td>
+          <td><a href="/orders/{{.ID}}" class="btn secondary">Открыть</a></td>
+        </tr>
+      {{else}}
+        <tr><td colspan="8">Завершённых заказов нет.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+        {{if gt .Pages 1}}
+    <div class="row" style="justify-content: center; margin-top: 16px;">
+      {{if gt .Page 1}}
+      <a class="btn secondary" href="?page={{.Prev}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}">← Назад</a>
+      {{end}}
+      <span>Страница {{.Page}} из {{.Pages}}</span>
+      {{if lt .Page .Pages}}
+      <a class="btn secondary" href="?page={{.Next}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}">Вперёд →</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</main>
+</body>
+</html>

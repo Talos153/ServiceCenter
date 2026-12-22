@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Пользователь</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+  <div class="card">
+    <h1>{{if .IsNew}}Новый пользователь{{else}}Редактировать пользователя{{end}}</h1>
+    {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+    <form method="post" action="{{if .IsNew}}/users{{else}}/users/{{.Editing.ID}}{{end}}">
+
+      {{if .IsNew}}
+      <label>Логин</label>
+      <input name="username" required>
+      {{else}}
+      <p><b>Логин:</b> {{.Editing.Username}} (id {{.Editing.ID}})</p>
+      {{end}}
+
+      <label>ФИО</label>
+      <input name="full_name" value="{{.Editing.FullName}}" required>
+
+      <label>Роль</label>
+      <select name="role">
+        {{$cur := .Editing.Role}}
+        {{range .Roles}}
+          <option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{roleLabel .}}</option>
+        {{end}}
+      </select>
+
+      <label>Пароль {{if not .IsNew}}(оставьте пустым, чтобы не менять){{end}}</label>
+      <input type="password" name="password" {{if .IsNew}}required{{end}}>
+
+      <label style="display:flex; align-items:center; gap:6px; margin-top:14px;">
+        <input type="checkbox" name="is_active" value="1" {{if .Editing.IsActive}}checked{{end}} style="width:auto;"> Активен
+      </label>
+
+      <div class="row" style="margin-top:16px;">
+        <button type="submit" class="btn">Сохранить</button>
+        <a href="/users" class="btn secondary">Отмена</a>
+        <button type="button" class="btn secondary" onclick="history.back()">← Назад</button>
+      </div>
+    </form>
+  </div>
+</main>
+</body>
+</html>

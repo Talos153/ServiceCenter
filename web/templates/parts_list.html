@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Склад</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <h1>Склад деталей</h1>
+      {{if .CanEdit}}<a href="/parts/new" class="btn">+ Добавить деталь</a>{{end}}
+    </div>
+
+    <form method="get" action="/parts" class="filter-row">
+      <input class="search" type="text" name="search" list="parts_search_list"
+             placeholder="Поиск по названию или артикулу" value="{{.Search}}">
+      <datalist id="parts_search_list">
+        {{range .Parts}}<option value="{{.Name}}"></option>{{end}}
+      </datalist>
+
+      <select name="category" style="width:auto;">
+        <option value="">Все категории</option>
+        {{$curCat := .Category}}
+        {{range .Categories}}
+          <option value="{{.}}" {{if eq . $curCat}}selected{{end}}>{{.}}</option>
+        {{end}}
+      </select>
+      <button class="btn secondary">Найти</button>
+      {{if or .Search .Category}}<a href="/parts" class="btn secondary">Сбросить</a>{{end}}
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th><a href="/parts?sort=id&dir={{if and (eq .Sort "id") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}&category={{.Category}}">ID</a></th>
+          <th><a href="/parts?sort=name&dir={{if and (eq .Sort "name") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}&category={{.Category}}">Название</a></th>
+          <th>Артикул</th>
+          <th>Категория</th>
+          <th><a href="/parts?sort=quantity&dir={{if and (eq .Sort "quantity") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}&category={{.Category}}">Кол-во</a></th>
+          <th><a href="/parts?sort=price&dir={{if and (eq .Sort "price") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}&category={{.Category}}">Цена</a></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Parts}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{.Name}}</td>
+          <td>{{.SKU}}</td>
+          <td>{{.Category}}</td>
+          <td>{{.Quantity}}</td>
+          <td>{{printf "%.2f" .Price}} ₽</td>
+          <td class="actions">
+            {{if $.CanEdit}}
+            <form method="post" action="/parts/{{.ID}}/adjust" class="qty-form">
+              <input type="number" name="delta" value="1" step="1">
+              <button class="btn secondary">±</button>
+            </form>
+            <a href="/parts/{{.ID}}/edit" class="btn secondary">Изменить</a>
+            <form method="post" action="/parts/{{.ID}}/delete" onsubmit="return confirm('Удалить деталь?');">
+              <button class="btn danger">Удалить</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="7">Ничего не найдено.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+        {{if gt .Pages 1}}
+    <div class="row" style="justify-content: center; margin-top: 16px;">
+      {{if gt .Page 1}}
+      <a class="btn secondary" href="?page={{.Prev}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}&category={{.Category}}">← Назад</a>
+      {{end}}
+      <span>Страница {{.Page}} из {{.Pages}}</span>
+      {{if lt .Page .Pages}}
+      <a class="btn secondary" href="?page={{.Next}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}&category={{.Category}}">Вперёд →</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</main>
+</body>
+</html>

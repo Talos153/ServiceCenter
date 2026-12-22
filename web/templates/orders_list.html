@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Заказы</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <h1>Заказы</h1>
+      {{if .CanCreate}}<a href="/orders/new" class="btn">+ Новый заказ</a>{{end}}
+    </div>
+
+    {{if ne .User.Role "technician"}}
+    <form method="get" action="/orders" class="filter-row">
+      <select name="status" style="width:auto;">
+        <option value="">Все статусы</option>
+        {{$cur := .Filter.Status}}
+        {{range .Filter.Statuses}}
+          <option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{statusLabel .}}</option>
+        {{end}}
+      </select>
+      <button class="btn secondary">Фильтр</button>
+    </form>
+    {{end}}
+
+    <table>
+      <thead>
+        <tr>
+          <th><a href="/orders?sort=id&dir={{if and (eq .Sort "id") (eq .Dir "asc")}}desc{{else}}asc{{end}}&status={{.Filter.Status}}">№</a></th>
+          <th><a href="/orders?sort=client&dir={{if and (eq .Sort "client") (eq .Dir "asc")}}desc{{else}}asc{{end}}&status={{.Filter.Status}}">Клиент</a></th>
+          <th>Телефон</th>
+          <th><a href="/orders?sort=device&dir={{if and (eq .Sort "device") (eq .Dir "asc")}}desc{{else}}asc{{end}}&status={{.Filter.Status}}">Устройство</a></th>
+          <th>Статус</th>
+          <th>Исполнитель</th>
+          <th><a href="/orders?sort=sum&dir={{if and (eq .Sort "sum") (eq .Dir "asc")}}desc{{else}}asc{{end}}&status={{.Filter.Status}}">Сумма</a></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Orders}}
+        <tr class="{{if eq .Status "done"}}row-done{{else if eq .Status "canceled"}}row-canceled{{else if eq .Status "new"}}row-new{{end}}">
+          <td><a href="/orders/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.ClientName}}</td>
+          <td>{{.ClientPhone}}</td>
+          <td>{{.DeviceLabel}}</td>
+          <td>{{statusLabel .Status}}</td>
+          <td>{{.AssigneeName}}</td>
+          <td>{{printf "%.2f" .TotalPrice}}</td>
+          <td class="actions"><a href="/orders/{{.ID}}" class="btn secondary">Открыть</a></td>
+        </tr>
+      {{else}}
+        <tr><td colspan="8">Заказов нет.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+        {{if gt .Pages 1}}
+    <div class="row" style="justify-content: center; margin-top: 16px;">
+      {{if gt .Page 1}}
+      <a class="btn secondary" href="?page={{.Prev}}&sort={{.Sort}}&dir={{.Dir}}&status={{.Filter.Status}}">← Назад</a>
+      {{end}}
+      <span>Страница {{.Page}} из {{.Pages}}</span>
+      {{if lt .Page .Pages}}
+      <a class="btn secondary" href="?page={{.Next}}&sort={{.Sort}}&dir={{.Dir}}&status={{.Filter.Status}}">Вперёд →</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</main>
+</body>
+</html>

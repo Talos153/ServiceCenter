@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Аудит</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <h1>Журнал действий</h1>
+
+    <form method="get" action="/audit" class="filter-row">
+      <input class="search" type="text" name="search" placeholder="Поиск по пользователю или деталям" value="{{.Search}}">
+      <select name="action" style="width:auto;">
+        <option value="">Все действия</option>
+        <option value="create" {{if eq .Action "create"}}selected{{end}}>Создание</option>
+        <option value="update" {{if eq .Action "update"}}selected{{end}}>Изменение</option>
+        <option value="delete" {{if eq .Action "delete"}}selected{{end}}>Удаление</option>
+        <option value="accept" {{if eq .Action "accept"}}selected{{end}}>Принятие заказа</option>
+        <option value="done" {{if eq .Action "done"}}selected{{end}}>Завершение заказа</option>
+        <option value="add_part" {{if eq .Action "add_part"}}selected{{end}}>Добавление детали</option>
+        <option value="add_service" {{if eq .Action "add_service"}}selected{{end}}>Добавление услуги</option>
+      </select>
+      <select name="entity" style="width:auto;">
+        <option value="">Все объекты</option>
+        <option value="client" {{if eq .Entity "client"}}selected{{end}}>Клиент</option>
+        <option value="order" {{if eq .Entity "order"}}selected{{end}}>Заказ</option>
+        <option value="part" {{if eq .Entity "part"}}selected{{end}}>Деталь</option>
+        <option value="service" {{if eq .Entity "service"}}selected{{end}}>Услуга</option>
+        <option value="user" {{if eq .Entity "user"}}selected{{end}}>Пользователь</option>
+      </select>
+      <button class="btn secondary">Найти</button>
+      {{if or .Search .Action .Entity}}<a href="/audit" class="btn secondary">Сбросить</a>{{end}}
+    </form>
+
+    <table>
+      <thead><tr><th>ID</th><th>Время</th><th>Пользователь</th><th>Действие</th><th>Объект</th><th>ID объекта</th><th>Детали</th></tr></thead>
+      <tbody>
+      {{range .Entries}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{.CreatedAt}}</td>
+          <td>{{.Username}}</td>
+          <td>{{actionLabel .Action}}</td>
+          <td>{{entityLabel .Entity}}</td>
+          <td>{{if .EntityID}}{{.EntityID}}{{end}}</td>
+          <td>{{detailsLabel .Details}}</td>
+        </tr>
+      {{else}}
+        <tr><td colspan="7">Записей нет.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+
+    {{if gt .Pages 1}}
+    <div class="row" style="justify-content: center; margin-top: 16px;">
+      {{if gt .Page 1}}
+      <a class="btn secondary" href="?page={{.Prev}}&search={{.Search}}&action={{.Action}}&entity={{.Entity}}">← Назад</a>
+      {{end}}
+      <span>Страница {{.Page}} из {{.Pages}}</span>
+      {{if lt .Page .Pages}}
+      <a class="btn secondary" href="?page={{.Next}}&search={{.Search}}&action={{.Action}}&entity={{.Entity}}">Вперёд →</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</main>
+</body>
+</html>

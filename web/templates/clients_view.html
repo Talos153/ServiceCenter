@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Клиент</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <h1>{{.Client.FullName}}</h1>
+      <div class="actions">
+        <a href="/orders/new?client_id={{.Client.ID}}" class="btn">+ Заказ</a>
+        <a href="/clients/{{.Client.ID}}/edit" class="btn secondary">Изменить</a>
+        <button type="button" class="btn secondary" onclick="history.back()">← Назад</button>
+        <form method="post" action="/clients/{{.Client.ID}}/delete" onsubmit="return confirm('Удалить клиента?');">
+          <button class="btn danger">Удалить</button>
+        </form>
+      </div>
+    </div>
+    <p><b>Телефон:</b> {{.Client.Phone}}</p>
+    <p><b>Email:</b> {{.Client.Email}}</p>
+    <p><b>Адрес:</b> {{.Client.Address}}</p>
+    <p><b>Комментарий:</b> {{.Client.Comment}}</p>
+  </div>
+
+  <div class="card">
+    <h2>История ремонтов</h2>
+    <table>
+      <thead><tr><th>№</th><th>Устройство</th><th>Услуга</th><th>Статус</th><th>Сумма</th><th>Дата</th></tr></thead>
+      <tbody>
+      {{range .Orders}}
+        <tr>
+          <td><a href="/orders/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.DeviceLabel}}</td>
+          <td>{{.ServiceName}}</td>
+          <td>{{statusLabel .Status}}</td>
+          <td>{{printf "%.2f" .TotalPrice}} ₽</td>
+          <td>{{.CreatedAt}}</td>
+        </tr>
+      {{else}}
+        <tr><td colspan="6">Заказов нет.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

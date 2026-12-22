@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Пользователи</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <h1>Пользователи</h1>
+      <a href="/users/new" class="btn">+ Новый пользователь</a>
+    </div>
+
+    <form method="get" action="/users" class="filter-row">
+      <input class="search" type="text" name="search" list="users_search_list"
+             placeholder="Поиск по ФИО или логину" value="{{.Search}}">
+      <datalist id="users_search_list">
+        {{range .Users}}<option value="{{.FullName}}"></option>{{end}}
+      </datalist>
+      <button class="btn secondary">Найти</button>
+      {{if .Search}}<a href="/users" class="btn secondary">Сбросить</a>{{end}}
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th><a href="/users?sort=id&dir={{if and (eq .Sort "id") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">ID</a></th>
+          <th>Логин</th>
+          <th><a href="/users?sort=name&dir={{if and (eq .Sort "name") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">ФИО</a></th>
+          <th>Роль</th>
+          <th>Активен</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Users}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{.Username}}</td>
+          <td>{{.FullName}}</td>
+          <td>{{roleLabel .Role}}</td>
+          <td>{{if .IsActive}}да{{else}}нет{{end}}</td>
+          <td class="actions">
+            <a href="/users/{{.ID}}/edit" class="btn secondary">Изменить</a>
+            {{if ne .ID $.User.UserID}}
+            <form method="post" action="/users/{{.ID}}/delete" onsubmit="return confirm('Удалить пользователя?');">
+              <button class="btn danger">Удалить</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="6">Пользователей не найдено.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+        {{if gt .Pages 1}}
+    <div class="row" style="justify-content: center; margin-top: 16px;">
+      {{if gt .Page 1}}
+      <a class="btn secondary" href="?page={{.Prev}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}">← Назад</a>
+      {{end}}
+      <span>Страница {{.Page}} из {{.Pages}}</span>
+      {{if lt .Page .Pages}}
+      <a class="btn secondary" href="?page={{.Next}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}">Вперёд →</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</main>
+</body>
+</html>

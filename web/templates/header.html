@@ -1,0 +1,15 @@
+{{define "header"}}
+<header>
+  <nav>
+    <a href="/" class="{{if eq .Active "home"}}active{{end}}">Главная</a>
+    {{if ne .User.Role "technician"}}<a href="/clients" class="{{if eq .Active "clients"}}active{{end}}">Клиенты</a>{{end}}
+    <a href="/orders" class="{{if eq .Active "orders"}}active{{end}}">Заказы</a>
+    <a href="/parts" class="{{if eq .Active "parts"}}active{{end}}">Склад</a>
+    <a href="/services" class="{{if eq .Active "services"}}active{{end}}">Услуги</a>
+    {{if eq .User.Role "admin"}}<a href="/users" class="{{if eq .Active "users"}}active{{end}}">Пользователи</a>{{end}}
+    <a href="/orders/history" class="{{if eq .Active "history"}}active{{end}}">История заказов</a>
+    {{if eq .User.Role "admin"}}<a href="/audit" class="{{if eq .Active "audit"}}active{{end}}">Аудит</a>{{end}}
+  </nav>
+  <div class="user">{{.User.FullName}} ({{roleLabel .User.Role}}) <a href="/logout">Выйти</a></div>
+</header>
+{{end}}

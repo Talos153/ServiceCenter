@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Заказ</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <h1>Заказ #{{.Order.ID}}</h1>
+      <div class="actions">
+        <button type="button" class="btn secondary" onclick="history.back()">← Назад</button>
+        {{if .CanTake}}
+        <form method="post" action="/orders/{{.Order.ID}}/accept">
+          <button class="btn success">Принять</button>
+        </form>
+        {{end}}
+        {{if .CanFinish}}
+        <form method="post" action="/orders/{{.Order.ID}}/done">
+          <button class="btn done">Готов</button>
+        </form>
+        {{end}}
+        {{if .CanEdit}}
+        <a href="/orders/{{.Order.ID}}/edit" class="btn secondary">Изменить</a>
+        {{end}}
+        {{if .CanCancel}}
+        <button type="button" class="btn danger" onclick="openCancel()">Отменить заказ</button>
+        {{end}}
+        {{if .CanDelete}}
+        <form method="post" action="/orders/{{.Order.ID}}/delete" onsubmit="return confirm('Удалить заказ?');">
+          <button class="btn danger">Удалить</button>
+        </form>
+        {{end}}
+      </div>
+    </div>
+    <p><b>Клиент:</b> {{if ne .User.Role "technician"}}<a href="/clients/{{.Client.ID}}">{{.Client.FullName}}</a>{{else}}{{.Client.FullName}}{{end}} ({{.Client.Phone}})</p>
+    <p><b>Устройство:</b> {{.Device.Kind}} {{.Device.Brand}} {{.Device.Model}} — {{.Device.Serial}}</p>
+    <p><b>Описание:</b> {{.Order.Description}}</p>
+    {{if .Order.CancelReason}}<p><b>Причина отмены:</b> {{.Order.CancelReason}}</p>{{end}}
+    <p><b>Статус:</b> {{statusLabel .Order.Status}}</p>
+    <p><b>Принял:</b> {{if .AcceptedName}}{{.AcceptedName}}{{else}}—{{end}}</p>
+    <p><b>Исполнитель:</b> {{if .AssigneeName}}{{.AssigneeName}}{{else}}не назначен{{end}}</p>
+    <p><b>Полная стоимость:</b> {{printf "%.2f" .Order.TotalPrice}} ₽</p>
+    <p><b>Создан:</b> {{.Order.CreatedAt}}</p>
+    <p><b>Обновлён:</b> {{.Order.UpdatedAt}}</p>
+  </div>
+
+  <div class="card">
+    <h2>Услуги ({{len .OrderServices}})</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Услуга</th><th>Цена</th><th></th></tr></thead>
+      <tbody>
+      {{range .OrderServices}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{.ServiceName}}</td>
+          <td>{{printf "%.2f" .Price}} ₽</td>
+          <td>
+            {{if $.CanModifyServices}}
+            <form method="post" action="/orders/{{$.Order.ID}}/services/remove?osid={{.ID}}">
+              <button class="btn danger">Убрать</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="4">Услуги не добавлены.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+
+    {{if .CanModifyServices}}
+    <form method="post" action="/orders/{{.Order.ID}}/services" class="form-inline">
+      <div>
+        <label>Услуга</label>
+        <select name="service_id">
+          {{range .Services}}
+            <option value="{{.ID}}">{{.Name}} ({{printf "%.2f" .Price}} ₽)</option>
+          {{end}}
+        </select>
+      </div>
+      <button class="btn">Добавить услугу</button>
+    </form>
+    {{end}}
+  </div>
+
+  <div class="card">
+    <h2>Детали ремонта ({{len .OrderParts}})</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Деталь</th><th>Кол-во</th><th>Цена</th><th></th></tr></thead>
+      <tbody>
+      {{range .OrderParts}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{.PartName}}</td>
+          <td>{{.Quantity}}</td>
+          <td>{{printf "%.2f" .Price}} ₽</td>
+          <td>
+            {{if $.CanModifyParts}}
+            <form method="post" action="/orders/{{$.Order.ID}}/parts/remove?opid={{.ID}}">
+              <button class="btn danger">Убрать</button>
+            </form>
+            {{end}}
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="5">
+          {{if .Order.ReplacePart}}
+            В заказе указана деталь «{{.Order.ReplacePart}}» (нет записи на складе).
+          {{else}}
+            Детали не добавлены.
+          {{end}}
+        </td></tr>
+      {{end}}
+      </tbody>
+    </table>
+
+    {{if .CanModifyParts}}
+    <form method="post" action="/orders/{{.Order.ID}}/parts" class="form-inline" onsubmit="return validatePartAdd()">
+      <div>
+        <label>Деталь</label>
+        <select name="part_id" id="part_id">
+          {{range .Parts}}
+            <option value="{{.ID}}" data-qty="{{.Quantity}}">{{.Name}} ({{.Quantity}} шт, {{printf "%.2f" .Price}} ₽)</option>
+          {{end}}
+        </select>
+      </div>
+      <div>
+        <label>Кол-во</label>
+        <input type="number" name="quantity" id="quantity" value="1" min="1" style="width:70px;">
+      </div>
+      <button class="btn">Добавить</button>
+    </form>
+    <script>
+      function validatePartAdd() {
+        const sel = document.getElementById('part_id');
+        const qty = parseInt(document.getElementById('quantity').value || '0', 10);
+        if (!sel || sel.options.length === 0) { alert('Нет деталей на складе'); return false; }
+        const opt = sel.options[sel.selectedIndex];
+        const available = parseInt(opt.getAttribute('data-qty') || '0', 10);
+        if (isNaN(qty) || qty <= 0) { alert('Укажите количество больше 0'); return false; }
+        if (available < qty) { alert('Недостаточно деталей на складе: доступно ' + available); return false; }
+        return true;
+      }
+    </script>
+    {{end}}
+  </div>
+</main>
+<div class="modal-bg" id="cancel_modal">
+  <div class="modal">
+    <h3>Отмена заказа</h3>
+    <p>Укажите причину отмены:</p>
+    <form method="post" action="/orders/{{.Order.ID}}/cancel">
+      <textarea name="reason" rows="3" required></textarea>
+      <div class="row-btns">
+        <button type="submit" class="btn danger">Отменить заказ</button>
+        <button type="button" class="btn secondary" onclick="closeCancel()">Назад</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  function openCancel() {
+    document.getElementById('cancel_modal').classList.add('show');
+    document.querySelector('#cancel_modal textarea').focus();
+  }
+  function closeCancel() {
+    document.getElementById('cancel_modal').classList.remove('show');
+  }
+</script>
+</body>
+</html>

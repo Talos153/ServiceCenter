@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Клиенты</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <div class="row" style="justify-content: space-between;">
+      <h1>Клиенты</h1>
+      <a href="/clients/new" class="btn">+ Новый клиент</a>
+    </div>
+
+    <form method="get" action="/clients" class="filter-row">
+      <input class="search" type="text" name="search" list="clients_search_list"
+             placeholder="Поиск по ФИО" value="{{.Search}}">
+      <datalist id="clients_search_list">
+        {{range .Clients}}<option value="{{.FullName}}"></option>{{end}}
+      </datalist>
+      <button class="btn secondary">Найти</button>
+      {{if .Search}}<a href="/clients" class="btn secondary">Сбросить</a>{{end}}
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th><a href="/clients?sort=id&dir={{if and (eq .Sort "id") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">ID</a></th>
+          <th><a href="/clients?sort=name&dir={{if and (eq .Sort "name") (eq .Dir "asc")}}desc{{else}}asc{{end}}&search={{.Search}}">ФИО</a></th>
+          <th>Телефон</th>
+          <th>Email</th>
+          <th>Комментарий</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {{range .Clients}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td><a href="/clients/{{.ID}}">{{.FullName}}</a></td>
+          <td>{{.Phone}}</td>
+          <td>{{.Email}}</td>
+          <td>{{.Comment}}</td>
+          <td class="actions">
+            <a href="/clients/{{.ID}}" class="btn secondary">Открыть</a>
+            <a href="/clients/{{.ID}}/edit" class="btn secondary">Изменить</a>
+          </td>
+        </tr>
+      {{else}}
+        <tr><td colspan="6">Клиентов не найдено.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+        {{if gt .Pages 1}}
+    <div class="row" style="justify-content: center; margin-top: 16px;">
+      {{if gt .Page 1}}
+      <a class="btn secondary" href="?page={{.Prev}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}">← Назад</a>
+      {{end}}
+      <span>Страница {{.Page}} из {{.Pages}}</span>
+      {{if lt .Page .Pages}}
+      <a class="btn secondary" href="?page={{.Next}}&sort={{.Sort}}&dir={{.Dir}}&search={{.Search}}">Вперёд →</a>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+</main>
+</body>
+</html>

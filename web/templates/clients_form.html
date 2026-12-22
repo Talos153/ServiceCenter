@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><meta charset="UTF-8"><title>Клиент</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+  <div class="card">
+    <h1>{{if .IsNew}}Новый клиент{{else}}Редактировать клиента{{end}}</h1>
+    {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+    <form method="post" action="{{if .IsNew}}/clients{{else}}/clients/{{.Client.ID}}{{end}}" onsubmit="return validateForm()">
+      <label>ФИО *</label>
+      <input name="full_name" id="full_name" value="{{.Client.FullName}}" required>
+      <label>Телефон *</label>
+      <input name="phone" id="phone" value="{{.Client.Phone}}" placeholder="+7 (999) 123-45-67" required>
+      <label>Email</label>
+      <input name="email" value="{{.Client.Email}}">
+      <label>Адрес</label>
+      <textarea name="address" id="address" rows="2">{{.Client.Address}}</textarea>
+      <label>Комментарий</label>
+      <textarea name="comment" rows="3">{{.Client.Comment}}</textarea>
+      <div class="row" style="margin-top:16px;">
+        <button type="submit" class="btn">Сохранить</button>
+        <a href="/clients" class="btn secondary">Отмена</a>
+        <button type="button" class="btn secondary" onclick="history.back()">← Назад</button>
+      </div>
+    </form>
+  </div>
+</main>
+<script>
+  const phoneInput = document.getElementById('phone');
+  phoneInput.addEventListener('input', () => {
+    let v = phoneInput.value.replace(/\D/g, '');
+    if (v.startsWith('8')) v = '7' + v.slice(1);
+    if (!v.startsWith('7')) v = '7' + v;
+    v = v.slice(0, 11);
+    let res = '+7';
+    if (v.length > 1) res += ' (' + v.slice(1, 4);
+    if (v.length >= 5) res += ') ' + v.slice(4, 7);
+    if (v.length >= 8) res += '-' + v.slice(7, 9);
+    if (v.length >= 10) res += '-' + v.slice(9, 11);
+    phoneInput.value = res;
+    phoneInput.setCustomValidity('');
+  });
+  phoneInput.addEventListener('blur', () => {
+    const ok = /^\+7 \(\d{3}\) \d{3}-\d{2}-\d{2}$/.test(phoneInput.value);
+    phoneInput.setCustomValidity(ok ? '' : 'Введите телефон полностью в формате +7 (999) 123-45-67');
+  });
+  function validateForm() { return true; }
+</script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Сервисный центр</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+{{template "header" .}}
+<main>
+    {{if .Msg}}<div class="msg">{{.Msg}}</div>{{end}}
+  <div class="card">
+    <h1>Добро пожаловать, {{.User.FullName}}</h1>
+    <p>Роль: <b>{{roleLabel .User.Role}}</b></p>
+  </div>
+
+  {{if .IsTech}}
+  <div class="card">
+    <h2>Мои заказы</h2>
+    <table>
+      <thead><tr><th>№</th><th>Клиент</th><th>Телефон</th><th>Устройство</th><th>Статус</th><th>Сумма</th><th></th></tr></thead>
+      <tbody>
+      {{range .MyOrders}}
+        <tr>
+          <td><a href="/orders/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.ClientName}}</td>
+          <td>{{.ClientPhone}}</td>
+          <td>{{.DeviceLabel}}</td>
+          <td>{{statusLabel .Status}}</td>
+          <td>{{printf "%.2f" .TotalPrice}}</td>
+          <td><a href="/orders/{{.ID}}" class="btn secondary">Открыть</a></td>
+        </tr>
+      {{else}}
+        <tr><td colspan="7">У вас нет активных заказов.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="head-row">
+      <h2 style="margin:0;">История моих заказов</h2>
+      <a href="/orders/history" class="btn secondary">Вся история</a>
+    </div>
+    <table>
+      <thead><tr><th>№</th><th>Клиент</th><th>Телефон</th><th>Устройство</th><th>Статус</th><th>Сумма</th><th></th></tr></thead>
+      <tbody>
+      {{range .History}}
+        <tr>
+          <td><a href="/orders/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.ClientName}}</td>
+          <td>{{.ClientPhone}}</td>
+          <td>{{.DeviceLabel}}</td>
+          <td>{{statusLabel .Status}}</td>
+          <td>{{printf "%.2f" .TotalPrice}}</td>
+          <td><a href="/orders/{{.ID}}" class="btn secondary">Открыть</a></td>
+        </tr>
+      {{else}}
+        <tr><td colspan="7">Завершённых заказов нет.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  {{if .IsManager}}
+  <div class="card">
+    <h2>Активные заказы</h2>
+    <table>
+      <thead><tr><th>№</th><th>Клиент</th><th>Телефон</th><th>Устройство</th><th>Статус</th><th>Исполнитель</th><th>Сумма</th><th></th></tr></thead>
+      <tbody>
+      {{range .ActiveOrders}}
+        <tr class="{{if not .AssigneeID}}unassigned{{end}}">
+          <td><a href="/orders/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.ClientName}}</td>
+          <td>{{.ClientPhone}}</td>
+          <td>{{.DeviceLabel}}</td>
+          <td>{{statusLabel .Status}}</td>
+          <td>{{.AssigneeName}}</td>
+          <td>{{printf "%.2f" .TotalPrice}}</td>
+          <td><a href="/orders/{{.ID}}" class="btn secondary">Открыть</a></td>
+        </tr>
+      {{else}}
+        <tr class="{{if eq .Status "canceled"}}row-canceled{{else if eq .Status "new"}}row-new{{end}}{{if not .AssigneeID}} unassigned{{end}}">
+          <td colspan="8">Активных заказов нет.</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="head-row">
+      <h2 style="margin:0;">История заказов</h2>
+      <a href="/orders/history" class="btn secondary">Вся история</a>
+    </div>
+    <table>
+      <thead><tr><th>№</th><th>Клиент</th><th>Телефон</th><th>Устройство</th><th>Статус</th><th>Исполнитель</th><th>Сумма</th><th></th></tr></thead>
+      <tbody>
+      {{range .History}}
+        <tr class="{{if eq .Status "done"}}row-done{{else if eq .Status "canceled"}}row-canceled{{else if eq .Status "new"}}row-new{{end}}">
+          <td><a href="/orders/{{.ID}}">{{.ID}}</a></td>
+          <td>{{.ClientName}}</td>
+          <td>{{.ClientPhone}}</td>
+          <td>{{.DeviceLabel}}</td>
+          <td>{{statusLabel .Status}}</td>
+          <td>{{.AssigneeName}}</td>
+          <td>{{printf "%.2f" .TotalPrice}}</td>
+          <td><a href="/orders/{{.ID}}" class="btn secondary">Открыть</a></td>
+        </tr>
+      {{else}}
+        <tr><td colspan="8">Завершённых заказов нет.</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+  {{if .IsAdmin}}
+  <div class="card">
+    <div class="head-row">
+      <h2 style="margin:0;">Последние действия (аудит)</h2>
+      <a href="/audit" class="btn secondary">Полный аудит</a>
+    </div>
+    <div style="max-height: 360px; overflow-y: auto; margin-top: 12px;">
+      <table>
+        <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Объект</th><th>ID</th><th>Детали</th></tr></thead>
+        <tbody>
+        {{range .Recent}}
+          <tr>
+            <td>{{.CreatedAt}}</td>
+            <td>{{.Username}}</td>
+            <td>{{actionLabel .Action}}</td>
+            <td>{{entityLabel .Entity}}</td>
+            <td>{{if .EntityID}}{{.EntityID}}{{end}}</td>
+            <td>{{detailsLabel .Details}}</td>
+          </tr>
+        {{else}}
+          <tr><td colspan="6">Пока пусто.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {{end}}
+</main>
+</body>
+</html>

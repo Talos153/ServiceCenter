@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Вход — Сервисный центр</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; }
+  .box { max-width: 360px; margin: 100px auto; background: #fff; padding: 28px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  h1 { font-size: 20px; margin: 0 0 20px; }
+  label { display: block; font-size: 13px; color: #555; margin-bottom: 4px; }
+  input { width: 100%; box-sizing: border-box; padding: 10px; margin-bottom: 14px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+  .pass-row { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; }
+  .pass-row input { margin-bottom: 0; flex: 1; }
+  .btn { width: 100%; padding: 10px; background: #2b6cb0; color: #fff; border: 0; border-radius: 6px; font-size: 15px; cursor: pointer; }
+  .btn:hover { background: #245a94; }
+  .btn-eye { width: auto; padding: 10px 12px; background: #718096; }
+  .err { color: #c00; font-size: 13px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>Вход</h1>
+    {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
+    <form method="post" action="/login">
+      <label>Логин</label>
+      <input name="username" required autofocus>
+      <label>Пароль</label>
+      <div class="pass-row">
+        <input type="password" name="password" id="password" required>
+        <button type="button" class="btn btn-eye" onclick="togglePassword()">👁</button>
+      </div>
+      <button type="submit" class="btn">Войти</button>
+    </form>
+  </div>
+  <script>
+    function togglePassword() {
+      const p = document.getElementById('password');
+      p.type = p.type === 'password' ? 'text' : 'password';
+    }
+  </script>
+</body>
+</html>
