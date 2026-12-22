@@ -1,5 +1,5 @@
 # Сервисный центр 
-
+https://github.com/Talos153/ServiceCenter
 ## Стек технологий
 
 - **Язык**: Go 1.26+
